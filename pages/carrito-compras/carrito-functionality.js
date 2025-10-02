@@ -1,179 +1,86 @@
-/* =========================================================================
-  assets/js/carrito.js
-  Funciones:
-  - Recalcula subtotales por ítem y resumen (Subtotal, Envío, Total)
-  - Botón "Refrescar carrito"
-  - Recalcula al modificar cantidades
-  - Quitar ítems del carrito
-  - Estado de carrito vacío
-  - Live region (accesibilidad)
-  - Persistencia simple de cantidades en localStorage
-=========================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+    const CART_KEY = 'limpiezaProCart';
+    const cartItemsContainer = document.querySelector('.cart-items');
+    const summarySubtotalEl = document.getElementById('summary-subtotal');
+    const summaryShippingEl = document.getElementById('summary-shipping');
+    const summaryTotalEl = document.getElementById('summary-total');
+    const cartEmptyMsg = document.querySelector('.cart-empty');
+    const cartSummary = document.querySelector('.cart-summary');
 
-(() => {
-  // ---------- Formateador de moneda PEN ----------
-  const PEN = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
-  const formatPEN = (n) => {
-    const num = typeof n === 'number' ? n : parseFloat(n || 0);
-    return PEN.format(isFinite(num) ? Math.round(num * 100) / 100 : 0);
-  };
+    const PEN = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
 
-  // ---------- Selectores base (coinciden con tu HTML) ----------
-  const itemsSelector      = '.cart-item';
-  const priceSelector      = '.cart-item-price';
-  const qtySelector        = 'input[type="number"]';
-  const subtotalSelector   = '.cart-item-subtotal';
-  const removeBtnSelector  = '.cart-item-remove';
-  const emptyMsgSelector   = '.cart-empty';
-  const summarySubtotalEl  = document.getElementById('summary-subtotal');
-  const summaryShippingEl  = document.getElementById('summary-shipping');
-  const summaryTotalEl     = document.getElementById('summary-total');
-  const refreshBtn         = document.getElementById('refresh-cart');
-  const liveRegion         = document.getElementById('cart-live');
+    const getCart = () => JSON.parse(localStorage.getItem(CART_KEY)) || [];
+    const saveCart = (cart) => localStorage.setItem(CART_KEY, JSON.stringify(cart));
 
-  // ---------- Helpers ----------
-  // Lee números desde data-* (data-price, data-shipping) o desde texto ("S/ 12.34")
-  const getNumeric = (el) => {
-    if (!el) return 0;
-    const dataVal = el.getAttribute('data-price') ?? el.getAttribute('data-shipping');
-    if (dataVal != null && dataVal !== '' && !isNaN(parseFloat(dataVal))) {
-      return parseFloat(dataVal);
+    function renderCart() {
+        const cart = getCart();
+        cartItemsContainer.innerHTML = ''; 
+
+        if (cart.length === 0) {
+              cartItemsContainer.innerHTML = '<p class="cart-empty">Tu carrito está vacío.</p>';
+            if (cartSummary) cartSummary.style.display = 'none';
+            return;
+        }
+
+        if (cartEmptyMsg) cartEmptyMsg.hidden = true;
+        if (cartSummary) cartSummary.style.display = 'block';
+        
+        let subtotal = 0;
+
+        cart.forEach((item, index) => {
+            const itemSubtotal = item.price * item.quantity;
+            subtotal += itemSubtotal;
+
+            const itemEl = document.createElement('article');
+            itemEl.className = 'cart-item';
+            itemEl.innerHTML = `
+                <img class="cart-item-img" src="${item.img}" alt="${item.title}" />
+                <div class="cart-item-info">
+                    <h3 class="cart-item-title">${item.title}</h3>
+                    <p class="cart-item-price">${PEN.format(item.price)}</p>
+                    <div class="cart-item-qty">
+                        <label for="qty-${index}">Cantidad</label>
+                        <input id="qty-${index}" data-index="${index}" name="qty-${index}" type="number" min="1" value="${item.quantity}" />
+                    </div>
+                </div>
+                <p class="cart-item-subtotal">${PEN.format(itemSubtotal)}</p>
+                <button class="btn btn--link cart-item-remove" data-index="${index}" type="button">Quitar</button>
+            `;
+            cartItemsContainer.appendChild(itemEl);
+        });
+        
+        
+        document.querySelectorAll('.cart-item[style="display: none;"]').forEach(el => el.remove());
+
+
+        const shipping = 9.90;
+        if (summarySubtotalEl) summarySubtotalEl.textContent = PEN.format(subtotal);
+        if (summaryShippingEl) summaryShippingEl.textContent = PEN.format(shipping);
+        if (summaryTotalEl) summaryTotalEl.textContent = PEN.format(subtotal + shipping);
     }
-    const txt = (el.textContent || '').replace(/\s+/g, '');
-    const num = parseFloat(txt.replace(',', '.').replace(/[^\d.]/g, ''));
-    return isNaN(num) ? 0 : num;
-  };
 
-  const clampQty = (val) => {
-    let n = parseInt(val, 10);
-    if (isNaN(n) || n < 1) n = 1;
-    return n;
-  };
-
-  // Persistencia simple de cantidades (por id del input)
-  const STORAGE_KEY = 'lp_cart_qty';
-  const loadQtyState = () => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
-  };
-  const saveQtyState = (state) => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-  };
-  const setQtyInState = (inputId, qty) => {
-    if (!inputId) return;
-    const st = loadQtyState();
-    st[inputId] = qty;
-    saveQtyState(st);
-  };
-  const deleteQtyInState = (inputId) => {
-    if (!inputId) return;
-    const st = loadQtyState();
-    delete st[inputId];
-    saveQtyState(st);
-  };
-  const restoreQuantitiesFromState = () => {
-    const st = loadQtyState();
-    Object.entries(st).forEach(([id, qty]) => {
-      const el = document.getElementById(id);
-      if (el && el.matches(qtySelector)) {
-        el.value = clampQty(qty);
-      }
+    cartItemsContainer.addEventListener('change', (e) => {
+        if (e.target.matches('input[type="number"]')) {
+            const index = parseInt(e.target.dataset.index, 10);
+            const newQuantity = parseInt(e.target.value, 10);
+            const cart = getCart();
+            if (cart[index] && newQuantity > 0) {
+                cart[index].quantity = newQuantity;
+                saveCart(cart);
+                renderCart();
+            }
+        }
     });
-  };
 
-  // Anuncia cambios del total para accesibilidad
-  const announce = (msg) => {
-    if (!liveRegion) return;
-    liveRegion.textContent = '';
-    setTimeout(() => { liveRegion.textContent = msg; }, 25);
-  };
+    cartItemsContainer.addEventListener('click', (e) => {
+        if (e.target.matches('.cart-item-remove')) {
+            const index = parseInt(e.target.dataset.index, 10);
+            let cart = getCart();
+            cart.splice(index, 1);
+            saveCart(cart);
+            renderCart();
+        }
+    });
 
-  // ---------- Cálculos ----------
-  const recalcItem = (itemEl) => {
-    const priceEl = itemEl.querySelector(priceSelector);
-    const qtyEl   = itemEl.querySelector(qtySelector);
-    const subEl   = itemEl.querySelector(subtotalSelector);
-
-    const unit = getNumeric(priceEl);
-    const qty  = clampQty(qtyEl?.value ?? 1);
-    if (qtyEl) qtyEl.value = qty;
-
-    const sub = unit * qty;
-    if (subEl) subEl.textContent = formatPEN(sub);
-    return sub;
-  };
-
-  const getItems = () => Array.from(document.querySelectorAll(itemsSelector));
-
-  const updateEmptyState = () => {
-    const items = getItems();
-    const emptyMsg = document.querySelector(emptyMsgSelector);
-    const summary  = summarySubtotalEl?.closest('.cart-summary');
-    const hasItems = items.length > 0;
-
-    if (emptyMsg) emptyMsg.hidden = hasItems;
-    if (summary)  summary.style.display = hasItems ? '' : 'none';
-  };
-
-  const recalcSummary = () => {
-    const items = getItems();
-    let subtotal = 0;
-    items.forEach((it) => { subtotal += recalcItem(it); });
-
-    // Envío: usa data-shipping si existe, o parsea texto
-    const shipping = getNumeric(summaryShippingEl);
-
-    if (summarySubtotalEl) summarySubtotalEl.textContent = formatPEN(subtotal);
-    if (summaryTotalEl)    summaryTotalEl.textContent    = formatPEN(subtotal + shipping);
-
-    announce(`Total actualizado: ${formatPEN(subtotal + shipping)}`);
-  };
-
-  // Recalcula todo el carrito
-  const refreshCart = () => {
-    recalcSummary();
-    updateEmptyState();
-  };
-
-  // ---------- Listeners ----------
-  // Botón Refrescar
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', refreshCart);
-  }
-
-  // Cambios de cantidad (con guardado)
-  document.addEventListener('input', (e) => {
-    const t = e.target;
-    if (t && t.matches(`${itemsSelector} ${qtySelector}`)) {
-      t.value = clampQty(t.value);
-      setQtyInState(t.id, t.value);
-      refreshCart();
-    }
-  });
-
-  // Quitar ítem
-  document.addEventListener('click', (e) => {
-    const btn = e.target?.closest(removeBtnSelector);
-    if (!btn) return;
-
-    const item = btn.closest(itemsSelector);
-    if (!item) return;
-
-    const qtyEl = item.querySelector(qtySelector);
-    if (qtyEl?.id) deleteQtyInState(qtyEl.id);
-
-    item.remove();
-    refreshCart();
-  });
-
-  // ---------- Inicio ----------
-  restoreQuantitiesFromState(); // 1) Restaura cantidades guardadas
-  refreshCart();                // 2) Calcula valores iniciales
-
-  // ---------- (Opcional) Envío gratis por umbral ----------
-  // const FREE_SHIPPING_THRESHOLD = 199; // ejemplo
-  // En recalcSummary(), en lugar de "const shipping = getNumeric(summaryShippingEl);"
-  // usa:
-  // const rawShipping = getNumeric(summaryShippingEl);
-  // const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : rawShipping;
-})();
-
+    renderCart();
+});

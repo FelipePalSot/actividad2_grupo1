@@ -6,17 +6,17 @@ Este proyecto es una maqueta web de e-commerce llamada **"Limpieza Pro"**, enfoc
 ## Estado Actual
 El proyecto está desarrollado con **HTML y CSS nativos**. Para mejorar la modularidad y el mantenimiento, cada página ahora cuenta con su propia hoja de estilos independiente.
 
+## 01-10-25
+Se ha incorporado **JavaScript nativo** para añadir interactividad y funcionalidades dinámicas al sitio. Esto incluye un carrito de compras funcional que utiliza `localStorage` para persistir los productos entre sesiones, cálculo de subtotales en tiempo real y un flujo de compra completo desde la selección de productos hasta la página de confirmación.
 
 ---
 
-**Versión:** 2.1.0  
-**Fecha:** 23 de septiembre de 2025  
+**Versión:** 3.0.0  
+**Fecha:** 01 de octubre de 2025  
 
 ## Integrantes
-- Vanesa Leonela Salcedo Alva  
 - Adolfo Andrés Bravo Andía  
 - Felipe Palomino Sotelo  
 - Diego Chiang Melendez
 
 # ecomerce-front-grupo1
-# actividad2_grupo1
