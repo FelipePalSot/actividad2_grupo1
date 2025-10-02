@@ -27,52 +27,26 @@
     <div class="grid grid--cart">
       <!-- Tabla / lista responsiva del carrito -->
       <section class="cart-items" aria-label="Productos en el carrito">
-        <article class="cart-item">
-          <img class="cart-item-img" src="../../assets/products/detergente-polvo-150g.jpg" alt="Detergente en polvo 150 g" />
-          <div class="cart-item-info">
-            <h3 class="cart-item-title">Detergente en polvo 150 g</h3>
-            <p class="cart-item-price">S/ 3.50</p>
-            <div class="cart-item-qty">
-              <label for="qty-1">Cantidad</label>
-              <input id="qty-1" name="qty-1" type="number" min="1" value="2" />
-            </div>
-          </div>
-          <p class="cart-item-subtotal" aria-label="Subtotal">S/ 7.00</p>
-          <button class="btn btn--link cart-item-remove" type="button">Quitar</button>
-        </article>
-
-        <article class="cart-item">
-          <img class="cart-item-img" src="../../assets/products/multiusos-500ml.jpg" alt="Limpiador multiusos 500 ml" />
-          <div class="cart-item-info">
-            <h3 class="cart-item-title">Limpiador multiusos 500 ml</h3>
-            <p class="cart-item-price">S/ 7.80</p>
-            <div class="cart-item-qty">
-              <label for="qty-2">Cantidad</label>
-              <input id="qty-2" name="qty-2" type="number" min="1" value="1" />
-            </div>
-          </div>
-          <p class="cart-item-subtotal">S/ 7.80</p>
-          <button class="btn btn--link cart-item-remove" type="button">Quitar</button>
-        </article>
+       
 
         <p class="cart-empty" hidden>Tu carrito está vacío.</p>
       </section>
 
       <!-- Resumen -->
-      <aside class="cart-summary" aria-labelledby="resumen-title">
+     <aside class="cart-summary" aria-labelledby="resumen-title">
         <h2 id="resumen-title">Resumen</h2>
         <dl class="summary">
           <div class="summary-row">
-            <dt>Subtotal</dt><dd>S/ 14.80</dd>
+            <dt>Subtotal</dt><dd id="summary-subtotal">S/ 0.00</dd>
           </div>
           <div class="summary-row">
-            <dt>Envío</dt><dd>S/ 9.90</dd>
+            <dt>Envío</dt><dd id="summary-shipping">S/ 0.00</dd>
           </div>
           <div class="summary-row summary-row--total">
-            <dt>Total</dt><dd><strong>S/ 24.70</strong></dd>
+            <dt>Total</dt><dd><strong id="summary-total">S/ 0.00</strong></dd>
           </div>
         </dl>
-        <div >
+        <div class="summary__actions">
           <a class="btn btn--primary btn--block" href="../detalles-pedido/detallesPedido.html">Finalizar compra</a>
           <a class="btn btn--ghost btn--block" href="../lista-productos/listaProductos.html">Seguir comprando</a>
         </div>
